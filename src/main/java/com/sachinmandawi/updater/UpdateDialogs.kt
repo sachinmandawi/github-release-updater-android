@@ -143,16 +143,14 @@ sealed interface UpdateDialogState {
  */
 @Composable
 fun UpdateAvailableDialog(
-    currentVersion: String,
+    currentVersion: String = "",
     update: GitHubReleaseUpdater.UpdateInfo,
     onDismiss: () -> Unit,
     onDownload: () -> Unit,
     appName: String = "App",
     colors: UpdateDialogColors = UpdateDialogColors.SakuraLight
 ) {
-    val formattedNotes = GitHubReleaseUpdater.formatReleaseNotes(update.releaseNotes)
     val latestLabel = formatVersionLabel(update.latestVersion)
-    val currentLabel = formatVersionLabel(currentVersion)
 
     Dialog(onDismissRequest = onDismiss) {
         Box(
@@ -184,42 +182,14 @@ fun UpdateAvailableDialog(
                     fontWeight = FontWeight.Bold
                 )
 
-                Spacer(modifier = Modifier.height(6.dp))
+                Spacer(modifier = Modifier.height(4.dp))
 
-                VersionChip(
-                    text = "$currentLabel → $latestLabel",
-                    tint = colors.accent,
-                    isDark = colors.isDark
+                Text(
+                    text = "$appName $latestLabel is ready to download.",
+                    color = colors.muted,
+                    fontSize = 12.sp,
+                    textAlign = TextAlign.Center
                 )
-
-                if (formattedNotes.isNotBlank()) {
-                    Spacer(modifier = Modifier.height(14.dp))
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .heightIn(max = 150.dp)
-                            .clip(RoundedCornerShape(14.dp))
-                            .background(colors.background)
-                            .border(1.dp, colors.border, RoundedCornerShape(14.dp))
-                            .padding(horizontal = 12.dp, vertical = 10.dp)
-                            .verticalScroll(rememberScrollState())
-                    ) {
-                        Text(
-                            text = formattedNotes,
-                            color = colors.text,
-                            fontSize = 11.5.sp,
-                            lineHeight = 17.sp
-                        )
-                    }
-                } else {
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Text(
-                        text = "$appName $latestLabel is ready to download.",
-                        color = colors.muted,
-                        fontSize = 12.sp,
-                        textAlign = TextAlign.Center
-                    )
-                }
 
                 Spacer(modifier = Modifier.height(18.dp))
 

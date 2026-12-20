@@ -15,7 +15,7 @@ Used in [CleanBar](https://github.com/sachinmandawi/CleanBar).
 - `formatReleaseNotes(raw)` → converts Markdown release notes into clean bulleted text.
 - `extractReleaseBullets(raw)` → parses Markdown release notes into clean bullet strings for `WhatsNewDialog`.
 - `isNewerVersion(latest, current)` → simple semver-ish compare (`1.10.0 > 1.9.0`).
-- `UpdateAvailableDialog`, `UpdateDownloadDialog` & `WhatsNewDialog` → drop-in Compose cards for **Update Available**, **Downloading / Ready / Failed**, and simple post-update **What's New**. No `material-icons-extended` dependency needed.
+- `UpdateAvailableDialog`, `UpdateDownloadDialog` & `WhatsNewDialog` → drop-in Compose cards for simple **Update Available**, **Downloading / Ready / Failed**, and post-update **What's New**. No `material-icons-extended` dependency needed.
 
 ## Setup
 
