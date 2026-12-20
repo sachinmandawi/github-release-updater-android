@@ -34,6 +34,7 @@ class GitHubReleaseUpdater(
     )
 
     private val apiUrl get() = "https://api.github.com/repos/$owner/$repo/releases/latest"
+    private fun tagUrl(version: String) = "https://api.github.com/repos/$owner/$repo/releases/tags/v${version.removePrefix("v").removePrefix("V")}"
 
     suspend fun checkForUpdate(currentVersion: String): Result<UpdateInfo> = withContext(Dispatchers.IO) {
         try {
@@ -69,6 +70,31 @@ class GitHubReleaseUpdater(
                 Result.success(UpdateInfo(hasUpdate, tagName, apkUrl, body, htmlUrl))
             } else {
                 Result.failure(Exception("Server returned HTTP $responseCode"))
+            }
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
+    /** Fetch release notes for a specific version tag (e.g. "1.2.3" or "v1.2.3"). */
+    suspend fun getReleaseNotes(version: String): Result<UpdateInfo> = withContext(Dispatchers.IO) {
+        try {
+            val connection = URL(tagUrl(version)).openConnection() as HttpURLConnection
+            connection.requestMethod = "GET"
+            connection.setRequestProperty("Accept", "application/vnd.github.v3+json")
+            connection.setRequestProperty("User-Agent", userAgent)
+            connection.connectTimeout = 10000
+            connection.readTimeout = 10000
+            val code = connection.responseCode
+            if (code == 200) {
+                val response = connection.inputStream.bufferedReader().use { it.readText() }
+                val json = JSONObject(response)
+                val tagName = json.optString("tag_name", "").removePrefix("v")
+                val body = json.optString("body", "")
+                val htmlUrl = json.optString("html_url", "")
+                Result.success(UpdateInfo(hasUpdate = false, latestVersion = tagName, downloadUrl = "", releaseNotes = body, htmlUrl = htmlUrl))
+            } else {
+                Result.failure(Exception("Server returned HTTP $code"))
             }
         } catch (e: Exception) {
             Result.failure(e)
