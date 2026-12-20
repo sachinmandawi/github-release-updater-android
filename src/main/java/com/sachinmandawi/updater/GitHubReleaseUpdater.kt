@@ -18,7 +18,7 @@ import java.net.URL
  * Usage:
  *   val updater = GitHubReleaseUpdater(owner = "sachinmandawi", repo = "CleanBar")
  *   val result = updater.checkForUpdate(currentVersion = BuildConfig.VERSION_NAME)
- *   result.onSuccess { info -> if (info.hasUpdate) /* show UI */ }
+ *   result.onSuccess { info -> if (info.hasUpdate) /* show UpdateAvailableDialog */ }
  */
 class GitHubReleaseUpdater(
     private val owner: String,
@@ -30,90 +30,129 @@ class GitHubReleaseUpdater(
         val latestVersion: String,
         val downloadUrl: String,
         val releaseNotes: String = "",
-        val htmlUrl: String = ""
+        val htmlUrl: String = "",
+        val apkSizeBytes: Long = -1L
     )
 
     private val apiUrl get() = "https://api.github.com/repos/$owner/$repo/releases/latest"
-    private fun tagUrl(version: String) = "https://api.github.com/repos/$owner/$repo/releases/tags/v${version.removePrefix("v").removePrefix("V")}"
+    private fun tagUrl(version: String) =
+        "https://api.github.com/repos/$owner/$repo/releases/tags/v${stripVersionPrefix(version)}"
 
     suspend fun checkForUpdate(currentVersion: String): Result<UpdateInfo> = withContext(Dispatchers.IO) {
+        var connection: HttpURLConnection? = null
         try {
-            val connection = URL(apiUrl).openConnection() as HttpURLConnection
-            connection.requestMethod = "GET"
-            connection.setRequestProperty("Accept", "application/vnd.github.v3+json")
-            connection.setRequestProperty("User-Agent", userAgent)
-            connection.connectTimeout = 10000
-            connection.readTimeout = 10000
+            connection = (URL(apiUrl).openConnection() as HttpURLConnection).apply {
+                requestMethod = "GET"
+                setRequestProperty("Accept", "application/vnd.github.v3+json")
+                setRequestProperty("User-Agent", userAgent)
+                connectTimeout = 10000
+                readTimeout = 10000
+            }
 
             val responseCode = connection.responseCode
             if (responseCode == 200) {
                 val response = connection.inputStream.bufferedReader().use { it.readText() }
                 val json = JSONObject(response)
-                val tagName = json.optString("tag_name", "").removePrefix("v")
+                val tagName = stripVersionPrefix(json.optString("tag_name", ""))
                 val body = json.optString("body", "")
                 val htmlUrl = json.optString("html_url", "")
 
                 val assets = json.optJSONArray("assets")
                 var apkUrl = ""
+                var apkSize = -1L
                 if (assets != null) {
                     for (i in 0 until assets.length()) {
                         val asset = assets.getJSONObject(i)
                         val name = asset.optString("name", "")
-                        if (name.endsWith(".apk")) {
+                        if (name.endsWith(".apk", ignoreCase = true)) {
                             apkUrl = asset.optString("browser_download_url", "")
+                            apkSize = asset.optLong("size", -1L)
                             break
                         }
                     }
                 }
 
                 val hasUpdate = isNewerVersion(tagName, currentVersion)
-                Result.success(UpdateInfo(hasUpdate, tagName, apkUrl, body, htmlUrl))
+                Result.success(UpdateInfo(hasUpdate, tagName, apkUrl, body, htmlUrl, apkSize))
             } else {
                 Result.failure(Exception("Server returned HTTP $responseCode"))
             }
         } catch (e: Exception) {
             Result.failure(e)
+        } finally {
+            connection?.disconnect()
         }
     }
 
     /** Fetch release notes for a specific version tag (e.g. "1.2.3" or "v1.2.3"). */
     suspend fun getReleaseNotes(version: String): Result<UpdateInfo> = withContext(Dispatchers.IO) {
+        var connection: HttpURLConnection? = null
         try {
-            val connection = URL(tagUrl(version)).openConnection() as HttpURLConnection
-            connection.requestMethod = "GET"
-            connection.setRequestProperty("Accept", "application/vnd.github.v3+json")
-            connection.setRequestProperty("User-Agent", userAgent)
-            connection.connectTimeout = 10000
-            connection.readTimeout = 10000
+            connection = (URL(tagUrl(version)).openConnection() as HttpURLConnection).apply {
+                requestMethod = "GET"
+                setRequestProperty("Accept", "application/vnd.github.v3+json")
+                setRequestProperty("User-Agent", userAgent)
+                connectTimeout = 10000
+                readTimeout = 10000
+            }
             val code = connection.responseCode
             if (code == 200) {
                 val response = connection.inputStream.bufferedReader().use { it.readText() }
                 val json = JSONObject(response)
-                val tagName = json.optString("tag_name", "").removePrefix("v")
+                val tagName = stripVersionPrefix(json.optString("tag_name", ""))
                 val body = json.optString("body", "")
                 val htmlUrl = json.optString("html_url", "")
-                Result.success(UpdateInfo(hasUpdate = false, latestVersion = tagName, downloadUrl = "", releaseNotes = body, htmlUrl = htmlUrl))
+                Result.success(
+                    UpdateInfo(
+                        hasUpdate = false,
+                        latestVersion = tagName,
+                        downloadUrl = "",
+                        releaseNotes = body,
+                        htmlUrl = htmlUrl
+                    )
+                )
             } else {
                 Result.failure(Exception("Server returned HTTP $code"))
             }
         } catch (e: Exception) {
             Result.failure(e)
+        } finally {
+            connection?.disconnect()
         }
     }
 
     /**
-     * Download APK to cacheDir/updates/update.apk. Reports progress 0f..1f when content-length is known.
+     * Download APK to cacheDir/updates/[fileName]. Reports progress 0f..1f when content-length is known.
      */
     suspend fun downloadApk(
         context: Context,
         downloadUrl: String,
         fileName: String = "update.apk",
         onProgress: (Float) -> Unit = {}
+    ): Result<File> = downloadApkWithProgress(
+        context = context,
+        downloadUrl = downloadUrl,
+        fileName = fileName
+    ) { downloaded, total ->
+        if (total > 0L) {
+            onProgress((downloaded.toFloat() / total.toFloat()).coerceIn(0f, 1f))
+        }
+    }
+
+    /**
+     * Download APK to cacheDir/updates/[fileName] and report throttled byte progress on the main thread.
+     * Deletes partial files on error or cancellation.
+     */
+    suspend fun downloadApkWithProgress(
+        context: Context,
+        downloadUrl: String,
+        fileName: String = "update.apk",
+        onProgress: (downloadedBytes: Long, totalBytes: Long) -> Unit = { _, _ -> }
     ): Result<File> = withContext(Dispatchers.IO) {
         var connection: HttpURLConnection? = null
+        val dir = File(context.cacheDir, "updates").apply { mkdirs() }
+        val outFile = File(dir, fileName)
         try {
-            val dir = File(context.cacheDir, "updates").apply { mkdirs() }
-            val outFile = File(dir, fileName)
             connection = (URL(downloadUrl).openConnection() as HttpURLConnection).apply {
                 requestMethod = "GET"
                 setRequestProperty("Accept", "application/vnd.android.package-archive")
@@ -124,10 +163,13 @@ class GitHubReleaseUpdater(
             }
 
             val code = connection.responseCode
-            if (code !in 200..299) return@withContext Result.failure(Exception("Server returned HTTP $code"))
+            if (code !in 200..299) {
+                return@withContext Result.failure(Exception("Server returned HTTP $code"))
+            }
 
             val total = connection.contentLength.toLong()
             var downloaded = 0L
+            var lastReportAt = 0L
             connection.inputStream.use { input ->
                 outFile.outputStream().use { out ->
                     val buffer = ByteArray(64 * 1024)
@@ -137,15 +179,27 @@ class GitHubReleaseUpdater(
                         if (!isActive) throw CancellationException("Download cancelled")
                         out.write(buffer, 0, read)
                         downloaded += read
-                        if (total > 0L) onProgress(downloaded.toFloat() / total.toFloat())
+                        val now = System.currentTimeMillis()
+                        if (now - lastReportAt >= 80L) {
+                            lastReportAt = now
+                            val currentBytes = downloaded
+                            withContext(Dispatchers.Main) {
+                                onProgress(currentBytes, total)
+                            }
+                        }
                     }
                 }
             }
-            onProgress(1f)
+            val finalTotal = if (total > 0L) total else downloaded
+            withContext(Dispatchers.Main) {
+                onProgress(downloaded, finalTotal)
+            }
             Result.success(outFile)
         } catch (e: CancellationException) {
+            outFile.delete()
             throw e
         } catch (e: Exception) {
+            outFile.delete()
             Result.failure(e)
         } finally {
             connection?.disconnect()
@@ -172,10 +226,14 @@ class GitHubReleaseUpdater(
     }
 
     companion object {
+        private fun stripVersionPrefix(version: String): String =
+            version.trim().removePrefix("v").removePrefix("V")
+
         fun isNewerVersion(latest: String, current: String): Boolean {
-            if (latest.isEmpty()) return false
-            val lParts = latest.removePrefix("v").split(".").mapNotNull { it.toIntOrNull() }
-            val cParts = current.removePrefix("v").split(".").mapNotNull { it.toIntOrNull() }
+            val cleanLatest = stripVersionPrefix(latest)
+            if (cleanLatest.isEmpty()) return false
+            val lParts = cleanLatest.split(".").mapNotNull { it.toIntOrNull() }
+            val cParts = stripVersionPrefix(current).split(".").mapNotNull { it.toIntOrNull() }
             val maxLen = maxOf(lParts.size, cParts.size)
             for (i in 0 until maxLen) {
                 val l = lParts.getOrElse(i) { 0 }
@@ -184,6 +242,39 @@ class GitHubReleaseUpdater(
                 if (l < c) return false
             }
             return false
+        }
+
+        /** Converts Markdown GitHub release notes into clean plain text with bullets. */
+        fun formatReleaseNotes(raw: String): String {
+            if (raw.isBlank()) return ""
+            fun clean(s: String): String = s
+                .replace(Regex("\\*\\*(.+?)\\*\\*"), "$1")
+                .replace(Regex("__(.+?)__"), "$1")
+                .replace(Regex("`(.+?)`"), "$1")
+                .replace(Regex("\\[(.+?)\\]\\((.+?)\\)"), "$1")
+                .trim()
+
+            val lines = raw.replace("\r\n", "\n").trim().lines()
+            val out = mutableListOf<String>()
+            var firstHeadingDone = false
+            for (line in lines) {
+                val t = line.trim()
+                when {
+                    t.isEmpty() -> if (out.isNotEmpty() && out.last().isNotEmpty()) out.add("")
+                    t.startsWith("### ") -> out.add("🔹 " + clean(t.removePrefix("### ")))
+                    t.startsWith("## ") -> {
+                        val title = clean(t.removePrefix("## "))
+                        out.add((if (!firstHeadingDone) "✨ " else "🛠 ") + title)
+                        firstHeadingDone = true
+                    }
+                    t.startsWith("# ") -> out.add("🎉 " + clean(t.removePrefix("# ")))
+                    t.startsWith("- ") || t.startsWith("* ") -> out.add("• " + clean(t.drop(2).trimStart()))
+                    Regex("^\\d+\\.\\s+").containsMatchIn(t) ->
+                        out.add("• " + clean(t.replaceFirst(Regex("^\\d+\\.\\s+"), "")))
+                    else -> out.add(clean(t))
+                }
+            }
+            return out.joinToString("\n").trim()
         }
     }
 }
