@@ -13,8 +13,9 @@ Used in [CleanBar](https://github.com/sachinmandawi/CleanBar).
 - `downloadApkWithProgress(...)` → throttled byte progress callback on the main thread (deletes partial files on error/cancel).
 - `installApk(...)` → installs via `FileProvider` + system package installer.
 - `formatReleaseNotes(raw)` → converts Markdown release notes into clean bulleted text.
+- `extractReleaseBullets(raw)` → parses Markdown release notes into clean bullet strings for `WhatsNewDialog`.
 - `isNewerVersion(latest, current)` → simple semver-ish compare (`1.10.0 > 1.9.0`).
-- `UpdateAvailableDialog` & `UpdateDownloadDialog` → drop-in Compose cards for **Update Available** (with version chip + release notes), **Downloading** (spinner + MB progress + Cancel), **Ready to Install**, and **Failed** (Retry / Browser). No `material-icons-extended` dependency needed.
+- `UpdateAvailableDialog`, `UpdateDownloadDialog` & `WhatsNewDialog` → drop-in Compose cards for **Update Available**, **Downloading / Ready / Failed**, and simple post-update **What's New**. No `material-icons-extended` dependency needed.
 
 ## Setup
 
@@ -204,10 +205,20 @@ LaunchedEffect(Unit) {
     // Already seen this version.
     if (seen == current) return@LaunchedEffect
 
-    val notes = updater.getReleaseNotes(current).getOrNull()?.releaseNotes.orEmpty()
+    val rawNotes = updater.getReleaseNotes(current).getOrNull()?.releaseNotes.orEmpty()
+    val bullets = GitHubReleaseUpdater.extractReleaseBullets(rawNotes)
     prefs.edit().putString("last_seen_whats_new_version", current).apply() // mark seen even if fetch fails
-    if (notes.isNotBlank()) {
-        showWhatsNewDialog(version = current, notes = notes)
+    if (bullets.isNotEmpty()) {
+        whatsNewBullets = bullets
     }
+}
+
+whatsNewBullets?.let { bullets ->
+    WhatsNewDialog(
+        version = BuildConfig.VERSION_NAME,
+        notes = bullets,
+        colors = colors,
+        onDismiss = { whatsNewBullets = null }
+    )
 }
 ```

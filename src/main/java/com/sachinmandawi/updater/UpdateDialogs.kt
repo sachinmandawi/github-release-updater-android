@@ -564,6 +564,106 @@ fun UpdateDownloadDialog(
     }
 }
 
+/**
+ * Simple post-update "What's New" card shown once on first launch of a new version.
+ * Matches [UpdateAvailableDialog] and [UpdateDownloadDialog] with clean bullet dots and one button.
+ */
+@Composable
+fun WhatsNewDialog(
+    version: String,
+    notes: List<String>,
+    onDismiss: () -> Unit,
+    colors: UpdateDialogColors = UpdateDialogColors.SakuraLight
+) {
+    if (notes.isEmpty()) return
+    val versionLabel = formatVersionLabel(version)
+
+    Dialog(onDismissRequest = onDismiss) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(24.dp))
+                .background(colors.surface)
+                .border(1.dp, colors.border, RoundedCornerShape(24.dp))
+                .padding(22.dp)
+        ) {
+            Column(modifier = Modifier.fillMaxWidth()) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Text(
+                        text = "What's New",
+                        color = colors.text,
+                        fontSize = 18.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        letterSpacing = (-0.2).sp
+                    )
+                    VersionChip(
+                        text = versionLabel,
+                        tint = colors.accent,
+                        isDark = colors.isDark
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(16.dp))
+
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(max = 220.dp)
+                        .verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    notes.forEach { item ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.Top,
+                            horizontalArrangement = Arrangement.spacedBy(9.dp)
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .padding(top = 7.dp)
+                                    .size(5.dp)
+                                    .clip(CircleShape)
+                                    .background(colors.accent)
+                            )
+                            Text(
+                                text = item,
+                                color = colors.text,
+                                fontSize = 13.sp,
+                                lineHeight = 18.5.sp,
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(20.dp))
+
+                Button(
+                    onClick = onDismiss,
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = colors.accent,
+                        contentColor = colors.onAccent
+                    ),
+                    shape = RoundedCornerShape(13.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(44.dp)
+                ) {
+                    Text(
+                        text = "Got it",
+                        fontSize = 13.5.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            }
+        }
+    }
+}
+
 @Composable
 private fun VersionChip(text: String, tint: Color, isDark: Boolean) {
     Box(

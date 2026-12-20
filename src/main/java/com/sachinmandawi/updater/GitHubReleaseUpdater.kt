@@ -276,5 +276,33 @@ class GitHubReleaseUpdater(
             }
             return out.joinToString("\n").trim()
         }
+
+        /** Extracts clean single-line bullets from Markdown release notes for [WhatsNewDialog]. */
+        fun extractReleaseBullets(raw: String): List<String> {
+            if (raw.isBlank()) return emptyList()
+            fun clean(s: String): String = s
+                .replace(Regex("\\*\\*(.+?)\\*\\*"), "$1")
+                .replace(Regex("__(.+?)__"), "$1")
+                .replace(Regex("`(.+?)`"), "$1")
+                .replace(Regex("\\[(.+?)\\]\\((.+?)\\)"), "$1")
+                .replace(Regex("^[✨🛠🔹🎉•*\\-]+\\s*"), "")
+                .replace(Regex("^\\d+\\.\\s+"), "")
+                .trim()
+
+            val bullets = mutableListOf<String>()
+            val fallback = mutableListOf<String>()
+            for (line in raw.replace("\r\n", "\n").lines()) {
+                val t = line.trim()
+                if (t.isEmpty()) continue
+                if (t.startsWith("#")) {
+                    val heading = clean(t.trimStart('#').trim())
+                    if (heading.isNotEmpty()) fallback.add(heading)
+                    continue
+                }
+                val cleaned = clean(t)
+                if (cleaned.isNotEmpty()) bullets.add(cleaned)
+            }
+            return bullets.ifEmpty { fallback }
+        }
     }
 }
