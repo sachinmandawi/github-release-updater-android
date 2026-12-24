@@ -13,6 +13,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -22,6 +23,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -152,50 +154,56 @@ fun UpdateAvailableDialog(
 ) {
     val latestLabel = formatVersionLabel(update.latestVersion)
 
-    Dialog(onDismissRequest = onDismiss) {
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false)
+    ) {
         Box(
             modifier = Modifier
+                .padding(horizontal = 24.dp)
+                .widthIn(max = 240.dp)
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(24.dp))
+                .clip(RoundedCornerShape(18.dp))
                 .background(colors.surface)
-                .border(1.dp, colors.border, RoundedCornerShape(24.dp))
-                .padding(24.dp)
+                .border(1.dp, colors.border, RoundedCornerShape(18.dp))
+                .padding(14.dp)
         ) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Box(
                     modifier = Modifier
-                        .size(52.dp)
+                        .size(34.dp)
                         .clip(CircleShape)
                         .background(tintBg(colors.accent, colors.isDark))
                         .border(1.dp, colors.accent.copy(alpha = 0.45f), CircleShape),
                     contentAlignment = Alignment.Center
                 ) {
-                    SystemUpdateGlyph(tint = colors.accent, modifier = Modifier.size(24.dp))
+                    SystemUpdateGlyph(tint = colors.accent, modifier = Modifier.size(16.dp))
                 }
 
-                Spacer(modifier = Modifier.height(14.dp))
+                Spacer(modifier = Modifier.height(8.dp))
 
                 Text(
                     text = "Update Available",
                     color = colors.text,
-                    fontSize = 17.sp,
+                    fontSize = 14.sp,
                     fontWeight = FontWeight.Bold
                 )
 
-                Spacer(modifier = Modifier.height(4.dp))
+                Spacer(modifier = Modifier.height(3.dp))
 
                 Text(
                     text = "$appName $latestLabel is ready to download.",
                     color = colors.muted,
-                    fontSize = 12.sp,
+                    fontSize = 10.5.sp,
+                    lineHeight = 14.sp,
                     textAlign = TextAlign.Center
                 )
 
-                Spacer(modifier = Modifier.height(18.dp))
+                Spacer(modifier = Modifier.height(12.dp))
 
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    horizontalArrangement = Arrangement.spacedBy(7.dp)
                 ) {
                     Button(
                         onClick = onDismiss,
@@ -204,10 +212,13 @@ fun UpdateAvailableDialog(
                             contentColor = colors.muted
                         ),
                         border = BorderStroke(1.dp, colors.border),
-                        shape = RoundedCornerShape(12.dp),
-                        modifier = Modifier.weight(1f)
+                        shape = RoundedCornerShape(9.dp),
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(32.dp)
                     ) {
-                        Text("Later", fontSize = 13.sp)
+                        Text("Later", fontSize = 11.5.sp, maxLines = 1)
                     }
 
                     Button(
@@ -216,10 +227,13 @@ fun UpdateAvailableDialog(
                             containerColor = colors.accent,
                             contentColor = colors.onAccent
                         ),
-                        shape = RoundedCornerShape(12.dp),
-                        modifier = Modifier.weight(1.2f)
+                        shape = RoundedCornerShape(9.dp),
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
+                        modifier = Modifier
+                            .weight(1.15f)
+                            .height(32.dp)
                     ) {
-                        Text("Download", fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                        Text("Download", fontSize = 11.5.sp, fontWeight = FontWeight.Bold, maxLines = 1)
                     }
                 }
             }
@@ -299,19 +313,22 @@ fun UpdateDownloadDialog(
         onDismissRequest = { if (!isDownloading) onDismiss() },
         properties = DialogProperties(
             dismissOnBackPress = !isDownloading,
-            dismissOnClickOutside = !isDownloading
+            dismissOnClickOutside = !isDownloading,
+            usePlatformDefaultWidth = false
         )
     ) {
         Box(
             modifier = Modifier
+                .padding(horizontal = 24.dp)
+                .widthIn(max = 240.dp)
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(24.dp))
+                .clip(RoundedCornerShape(18.dp))
                 .background(colors.surface)
-                .border(1.dp, colors.border, RoundedCornerShape(24.dp))
-                .padding(24.dp)
+                .border(1.dp, colors.border, RoundedCornerShape(18.dp))
+                .padding(14.dp)
         ) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Box(modifier = Modifier.size(58.dp), contentAlignment = Alignment.Center) {
+                Box(modifier = Modifier.size(40.dp), contentAlignment = Alignment.Center) {
                     if (isDownloading) {
                         Canvas(modifier = Modifier.fillMaxSize()) {
                             drawArc(
@@ -319,27 +336,27 @@ fun UpdateDownloadDialog(
                                 startAngle = spinAngle,
                                 sweepAngle = 95f,
                                 useCenter = false,
-                                style = Stroke(width = 2.5.dp.toPx(), cap = StrokeCap.Round)
+                                style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round)
                             )
                         }
                     }
                     Box(
                         modifier = Modifier
-                            .size(52.dp)
+                            .size(34.dp)
                             .clip(CircleShape)
                             .background(tintBg(statusColor, colors.isDark))
                             .border(1.dp, statusColor.copy(alpha = 0.42f), CircleShape),
                         contentAlignment = Alignment.Center
                     ) {
                         when {
-                            isReady -> CheckGlyph(tint = statusColor, modifier = Modifier.size(24.dp))
-                            isFailed -> ErrorGlyph(tint = statusColor, modifier = Modifier.size(24.dp))
-                            else -> DownloadGlyph(tint = statusColor, modifier = Modifier.size(24.dp))
+                            isReady -> CheckGlyph(tint = statusColor, modifier = Modifier.size(16.dp))
+                            isFailed -> ErrorGlyph(tint = statusColor, modifier = Modifier.size(16.dp))
+                            else -> DownloadGlyph(tint = statusColor, modifier = Modifier.size(16.dp))
                         }
                     }
                 }
 
-                Spacer(modifier = Modifier.height(14.dp))
+                Spacer(modifier = Modifier.height(8.dp))
 
                 Text(
                     text = when {
@@ -348,11 +365,11 @@ fun UpdateDownloadDialog(
                         else -> "Downloading Update"
                     },
                     color = colors.text,
-                    fontSize = 17.sp,
+                    fontSize = 14.sp,
                     fontWeight = FontWeight.Bold
                 )
 
-                Spacer(modifier = Modifier.height(6.dp))
+                Spacer(modifier = Modifier.height(4.dp))
 
                 VersionChip(
                     text = "$currentLabel → $latestLabel",
@@ -360,7 +377,7 @@ fun UpdateDownloadDialog(
                     isDark = colors.isDark
                 )
 
-                Spacer(modifier = Modifier.height(8.dp))
+                Spacer(modifier = Modifier.height(5.dp))
 
                 Text(
                     text = when {
@@ -369,20 +386,21 @@ fun UpdateDownloadDialog(
                         else -> "Keep $appName open while downloading."
                     },
                     color = colors.muted,
-                    fontSize = 12.sp,
+                    fontSize = 10.sp,
+                    lineHeight = 13.5.sp,
                     textAlign = TextAlign.Center
                 )
 
                 if (state is UpdateDialogState.Downloading || state is UpdateDialogState.Ready) {
-                    Spacer(modifier = Modifier.height(16.dp))
+                    Spacer(modifier = Modifier.height(10.dp))
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(14.dp))
+                            .clip(RoundedCornerShape(10.dp))
                             .background(colors.background)
-                            .border(1.dp, colors.border, RoundedCornerShape(14.dp))
-                            .padding(horizontal = 13.dp, vertical = 12.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                            .border(1.dp, colors.border, RoundedCornerShape(10.dp))
+                            .padding(horizontal = 10.dp, vertical = 8.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
@@ -395,7 +413,7 @@ fun UpdateDownloadDialog(
                                     else -> "Downloading..."
                                 },
                                 color = statusColor,
-                                fontSize = 11.5.sp,
+                                fontSize = 10.sp,
                                 fontWeight = FontWeight.ExtraBold
                             )
                             val sizeLabel = when {
@@ -411,7 +429,7 @@ fun UpdateDownloadDialog(
                                 Text(
                                     text = sizeLabel,
                                     color = colors.muted,
-                                    fontSize = 11.5.sp,
+                                    fontSize = 10.sp,
                                     fontWeight = FontWeight.SemiBold
                                 )
                             }
@@ -421,7 +439,7 @@ fun UpdateDownloadDialog(
                             Box(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .height(7.dp)
+                                    .height(5.dp)
                                     .clip(RoundedCornerShape(999.dp))
                                     .background(colors.surfaceVariant)
                             ) {
@@ -437,7 +455,7 @@ fun UpdateDownloadDialog(
                             Canvas(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .height(7.dp)
+                                    .height(5.dp)
                                     .clip(RoundedCornerShape(999.dp))
                                     .background(colors.surfaceVariant)
                             ) {
@@ -453,19 +471,19 @@ fun UpdateDownloadDialog(
                         }
                     }
                 } else if (state is UpdateDialogState.Failed) {
-                    Spacer(modifier = Modifier.height(14.dp))
+                    Spacer(modifier = Modifier.height(10.dp))
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(14.dp))
+                            .clip(RoundedCornerShape(10.dp))
                             .background(tintBg(colors.error, colors.isDark))
-                            .border(1.dp, colors.error.copy(alpha = 0.38f), RoundedCornerShape(14.dp))
-                            .padding(horizontal = 12.dp, vertical = 10.dp)
+                            .border(1.dp, colors.error.copy(alpha = 0.38f), RoundedCornerShape(10.dp))
+                            .padding(horizontal = 9.dp, vertical = 7.dp)
                     ) {
                         Text(
                             text = state.message,
                             color = colors.error,
-                            fontSize = 11.5.sp,
+                            fontSize = 10.sp,
                             fontWeight = FontWeight.SemiBold,
                             textAlign = TextAlign.Center,
                             modifier = Modifier.fillMaxWidth()
@@ -473,11 +491,11 @@ fun UpdateDownloadDialog(
                     }
                 }
 
-                Spacer(modifier = Modifier.height(18.dp))
+                Spacer(modifier = Modifier.height(12.dp))
 
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    horizontalArrangement = Arrangement.spacedBy(7.dp)
                 ) {
                     Button(
                         onClick = {
@@ -492,8 +510,11 @@ fun UpdateDownloadDialog(
                             contentColor = colors.muted
                         ),
                         border = BorderStroke(1.dp, colors.border),
-                        shape = RoundedCornerShape(12.dp),
-                        modifier = Modifier.weight(1f)
+                        shape = RoundedCornerShape(9.dp),
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(32.dp)
                     ) {
                         Text(
                             text = when {
@@ -501,7 +522,8 @@ fun UpdateDownloadDialog(
                                 isFailed -> "Browser"
                                 else -> "Later"
                             },
-                            fontSize = 13.sp
+                            fontSize = 11.5.sp,
+                            maxLines = 1
                         )
                     }
 
@@ -518,13 +540,17 @@ fun UpdateDownloadDialog(
                                 containerColor = if (isReady) colors.success else colors.accent,
                                 contentColor = if (isReady) colors.onSuccess else colors.onAccent
                             ),
-                            shape = RoundedCornerShape(12.dp),
-                            modifier = Modifier.weight(1.2f)
+                            shape = RoundedCornerShape(9.dp),
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
+                            modifier = Modifier
+                                .weight(1.15f)
+                                .height(32.dp)
                         ) {
                             Text(
                                 text = if (isReady) "Install" else "Retry",
-                                fontSize = 13.sp,
-                                fontWeight = FontWeight.Bold
+                                fontSize = 11.5.sp,
+                                fontWeight = FontWeight.Bold,
+                                maxLines = 1
                             )
                         }
                     }
@@ -548,14 +574,19 @@ fun WhatsNewDialog(
     if (notes.isEmpty()) return
     val versionLabel = formatVersionLabel(version)
 
-    Dialog(onDismissRequest = onDismiss) {
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false)
+    ) {
         Box(
             modifier = Modifier
+                .padding(horizontal = 24.dp)
+                .widthIn(max = 240.dp)
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(24.dp))
+                .clip(RoundedCornerShape(18.dp))
                 .background(colors.surface)
-                .border(1.dp, colors.border, RoundedCornerShape(24.dp))
-                .padding(22.dp)
+                .border(1.dp, colors.border, RoundedCornerShape(18.dp))
+                .padding(14.dp)
         ) {
             Column(modifier = Modifier.fillMaxWidth()) {
                 Row(
@@ -566,7 +597,7 @@ fun WhatsNewDialog(
                     Text(
                         text = "What's New",
                         color = colors.text,
-                        fontSize = 18.sp,
+                        fontSize = 14.sp,
                         fontWeight = FontWeight.ExtraBold,
                         letterSpacing = (-0.2).sp
                     )
@@ -577,40 +608,40 @@ fun WhatsNewDialog(
                     )
                 }
 
-                Spacer(modifier = Modifier.height(16.dp))
+                Spacer(modifier = Modifier.height(10.dp))
 
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .heightIn(max = 220.dp)
+                        .heightIn(max = 180.dp)
                         .verticalScroll(rememberScrollState()),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     notes.forEach { item ->
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             verticalAlignment = Alignment.Top,
-                            horizontalArrangement = Arrangement.spacedBy(9.dp)
+                            horizontalArrangement = Arrangement.spacedBy(7.dp)
                         ) {
                             Box(
                                 modifier = Modifier
-                                    .padding(top = 7.dp)
-                                    .size(5.dp)
+                                    .padding(top = 5.5.dp)
+                                    .size(4.dp)
                                     .clip(CircleShape)
                                     .background(colors.accent)
                             )
                             Text(
                                 text = item,
                                 color = colors.text,
-                                fontSize = 13.sp,
-                                lineHeight = 18.5.sp,
+                                fontSize = 11.sp,
+                                lineHeight = 15.sp,
                                 modifier = Modifier.weight(1f)
                             )
                         }
                     }
                 }
 
-                Spacer(modifier = Modifier.height(20.dp))
+                Spacer(modifier = Modifier.height(12.dp))
 
                 Button(
                     onClick = onDismiss,
@@ -618,14 +649,15 @@ fun WhatsNewDialog(
                         containerColor = colors.accent,
                         contentColor = colors.onAccent
                     ),
-                    shape = RoundedCornerShape(13.dp),
+                    shape = RoundedCornerShape(9.dp),
+                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(44.dp)
+                        .height(32.dp)
                 ) {
                     Text(
                         text = "Got it",
-                        fontSize = 13.5.sp,
+                        fontSize = 11.5.sp,
                         fontWeight = FontWeight.Bold
                     )
                 }
@@ -638,14 +670,14 @@ fun WhatsNewDialog(
 private fun VersionChip(text: String, tint: Color, isDark: Boolean) {
     Box(
         modifier = Modifier
-            .clip(RoundedCornerShape(9.dp))
+            .clip(RoundedCornerShape(7.dp))
             .background(tintBg(tint, isDark))
-            .padding(horizontal = 9.dp, vertical = 4.dp)
+            .padding(horizontal = 7.dp, vertical = 2.5.dp)
     ) {
         Text(
             text = text,
             color = tint,
-            fontSize = 11.sp,
+            fontSize = 9.5.sp,
             fontWeight = FontWeight.SemiBold,
             maxLines = 1
         )
