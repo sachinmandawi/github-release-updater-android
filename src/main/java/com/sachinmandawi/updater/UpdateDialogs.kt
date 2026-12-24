@@ -1,11 +1,5 @@
 package com.sachinmandawi.updater
 
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -33,7 +27,12 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -289,25 +288,22 @@ fun UpdateDownloadDialog(
     }
     val pct = (fraction * 100f).toInt()
 
-    val infiniteTransition = rememberInfiniteTransition(label = "updaterSpin")
-    val spinAngle by infiniteTransition.animateFloat(
-        initialValue = 0f,
-        targetValue = 360f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(1000, easing = LinearEasing),
-            repeatMode = RepeatMode.Restart
-        ),
-        label = "updaterSpinAngle"
-    )
-    val pulseOffset by infiniteTransition.animateFloat(
-        initialValue = -0.35f,
-        targetValue = 1.0f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(1150, easing = LinearEasing),
-            repeatMode = RepeatMode.Restart
-        ),
-        label = "updaterIndeterminate"
-    )
+    // Drive spinner and indeterminate bar from display frames directly so they
+    // keep animating smoothly even when Android's animator_duration_scale is 0x.
+    var spinAngle by remember(isDownloading) { mutableFloatStateOf(0f) }
+    var pulseOffset by remember(isDownloading) { mutableFloatStateOf(-0.35f) }
+    LaunchedEffect(isDownloading) {
+        if (!isDownloading) return@LaunchedEffect
+        var startNanos = -1L
+        while (true) {
+            withFrameNanos { frameNanos ->
+                if (startNanos < 0L) startNanos = frameNanos
+                val elapsedMs = (frameNanos - startNanos) / 1_000_000L
+                spinAngle = ((elapsedMs % 1000L) / 1000f) * 360f
+                pulseOffset = -0.35f + ((elapsedMs % 1150L) / 1150f) * 1.35f
+            }
+        }
+    }
 
     Dialog(
         onDismissRequest = { if (!isDownloading) onDismiss() },
